@@ -1,0 +1,24 @@
+@startuml
+skinparam linetype ortho
+
+rectangle "Mobile App (Flutter)\nRiverpod + GoRouter + Clean Architecture" as flutter_app
+rectangle "Supabase Auth" as supabase_auth
+database "Supabase Postgres\n(public schema)" as supabase_db
+rectangle "Supabase Storage\n(bucket: lectures)" as supabase_storage
+rectangle "Supabase Edge Function\nprocess-lecture" as edge_function
+rectangle "Gemini API" as gemini_api
+
+flutter_app --> supabase_auth : Sign up / Sign in / Session
+flutter_app --> supabase_db : CRUD lectures + metadata
+flutter_app --> supabase_storage : Upload audio / access file paths
+flutter_app --> edge_function : POST lectureId
+
+edge_function --> supabase_db : Read lecture + update status/results
+edge_function --> supabase_storage : Read audio + write DOCX artifact
+edge_function --> gemini_api : Transcription + summary generation
+gemini_api --> edge_function : Structured AI output
+
+supabase_auth --> supabase_db : auth.uid() for RLS enforcement
+supabase_db --> flutter_app : Owner-filtered rows (RLS)
+
+@enduml

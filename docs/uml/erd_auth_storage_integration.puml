@@ -1,0 +1,110 @@
+@startuml
+hide circle
+skinparam linetype ortho
+
+entity "auth.users" as auth_users {
+  *id : uuid <<PK>>
+  --
+  email : text
+  created_at : timestamptz
+}
+
+entity "storage.buckets" as storage_buckets {
+  *id : text <<PK>>
+  --
+  name : text
+  public : boolean
+}
+
+entity "storage.objects" as storage_objects {
+  *id : uuid <<PK>>
+  --
+  bucket_id : text <<FK>>
+  name : text
+  owner : uuid
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "profiles" as profiles {
+  *user_id : uuid <<PK,FK>>
+}
+
+entity "user_settings" as user_settings {
+  *user_id : uuid <<PK,FK>>
+}
+
+entity "courses" as courses {
+  *id : uuid <<PK>>
+  --
+  user_id : uuid <<FK>>
+}
+
+entity "lectures" as lectures {
+  *id : uuid <<PK>>
+  --
+  user_id : uuid <<FK>>
+  course_id : uuid <<FK>>
+  audio_url : text
+  word_url : text
+}
+
+entity "lecture_artifacts" as lecture_artifacts {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  storage_path : text
+}
+
+entity "lecture_transcripts" as lecture_transcripts {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+}
+
+entity "lecture_summaries" as lecture_summaries {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+}
+
+entity "processing_jobs" as processing_jobs {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+}
+
+entity "lecture_shares" as lecture_shares {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  owner_user_id : uuid <<FK>>
+}
+
+auth_users ||--|| profiles : "user_id"
+auth_users ||--|| user_settings : "user_id"
+auth_users ||--o{ courses : "user_id"
+auth_users ||--o{ lectures : "user_id"
+auth_users ||--o{ lecture_artifacts : "user_id"
+auth_users ||--o{ lecture_transcripts : "user_id"
+auth_users ||--o{ lecture_summaries : "user_id"
+auth_users ||--o{ processing_jobs : "user_id"
+auth_users ||--o{ lecture_shares : "owner_user_id"
+
+courses ||--o{ lectures : "course_id"
+lectures ||--o{ lecture_artifacts : "lecture_id"
+lectures ||--o{ lecture_transcripts : "lecture_id"
+lectures ||--o{ lecture_summaries : "lecture_id"
+lectures ||--o{ processing_jobs : "lecture_id"
+lectures ||--o{ lecture_shares : "lecture_id"
+
+storage_buckets ||--o{ storage_objects : "bucket_id"
+storage_buckets ||..|| lectures : "uses 'lectures' bucket"
+storage_objects ||..|| lectures : "audio/docx paths"
+storage_objects ||..|| lecture_artifacts : "storage_path mapping"
+
+@enduml

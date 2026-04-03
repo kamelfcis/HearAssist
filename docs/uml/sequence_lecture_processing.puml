@@ -1,0 +1,24 @@
+@startuml
+actor Student
+participant "Flutter App" as App
+participant "Supabase Postgres" as DB
+participant "Supabase Storage" as Storage
+participant "Edge Function\nprocess-lecture" as Edge
+participant "Gemini API" as Gemini
+
+Student -> App : Start/stop recording
+App -> DB : Insert lecture(status=processing)
+DB --> App : lectureId
+App -> Storage : Upload audio(userId/lectureId.mp3)
+App -> Edge : POST { lectureId }
+
+Edge -> DB : Select lecture by id
+Edge -> Storage : Create signed URL + fetch audio
+Edge -> Gemini : Process audio
+Gemini --> Edge : transcript + summary + key concepts
+Edge -> Storage : Upload DOCX(userId/lectureId.docx)
+Edge -> DB : Update lecture(status=completed,\ntranscript,summary,word_url)
+Edge --> App : { ok: true }
+App --> Student : Show completed result
+
+@enduml

@@ -1,0 +1,114 @@
+@startuml
+hide circle
+skinparam linetype ortho
+
+entity "auth.users" as auth_users {
+  *id : uuid <<PK>>
+  --
+  email : text
+}
+
+entity "profiles" as profiles {
+  *user_id : uuid <<PK,FK>>
+  full_name : text
+  role : text
+  onboarding_seen : boolean
+}
+
+entity "user_settings" as user_settings {
+  *user_id : uuid <<PK,FK>>
+  theme_mode : text
+  notifications_enabled : boolean
+}
+
+entity "courses" as courses {
+  *id : uuid <<PK>>
+  user_id : uuid <<FK>>
+  code : text
+  semester : text
+}
+
+entity "lectures" as lectures {
+  *id : uuid <<PK>>
+  user_id : uuid <<FK>>
+  course_id : uuid <<FK>>
+  title : text
+  status : text
+  audio_url : text
+  word_url : text
+  created_at : timestamptz
+}
+
+entity "lecture_transcripts" as lecture_transcripts {
+  *id : uuid <<PK>>
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  version : integer
+}
+
+entity "lecture_summaries" as lecture_summaries {
+  *id : uuid <<PK>>
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  version : integer
+}
+
+entity "lecture_artifacts" as lecture_artifacts {
+  *id : uuid <<PK>>
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  artifact_type : text
+  storage_path : text
+  version : integer
+}
+
+entity "processing_jobs" as processing_jobs {
+  *id : uuid <<PK>>
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  status : text
+  retry_count : integer
+}
+
+entity "lecture_shares" as lecture_shares {
+  *id : uuid <<PK>>
+  lecture_id : uuid <<FK>>
+  owner_user_id : uuid <<FK>>
+  token : text
+  expires_at : timestamptz
+}
+
+entity "storage.buckets" as storage_buckets {
+  *id : text <<PK>>
+  public : boolean
+}
+
+entity "storage.objects" as storage_objects {
+  *id : uuid <<PK>>
+  bucket_id : text <<FK>>
+  name : text
+}
+
+auth_users ||--|| profiles
+auth_users ||--|| user_settings
+auth_users ||--o{ courses
+auth_users ||--o{ lectures
+auth_users ||--o{ lecture_transcripts
+auth_users ||--o{ lecture_summaries
+auth_users ||--o{ lecture_artifacts
+auth_users ||--o{ processing_jobs
+auth_users ||--o{ lecture_shares
+
+courses ||--o{ lectures
+lectures ||--o{ lecture_transcripts
+lectures ||--o{ lecture_summaries
+lectures ||--o{ lecture_artifacts
+lectures ||--o{ processing_jobs
+lectures ||--o{ lecture_shares
+
+storage_buckets ||--o{ storage_objects
+storage_buckets ||..|| lectures : "lectures bucket"
+storage_objects ||..|| lecture_artifacts : "path->artifact"
+storage_objects ||..|| lectures : "audio/docx object path"
+
+@enduml

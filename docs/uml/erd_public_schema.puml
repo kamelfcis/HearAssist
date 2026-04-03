@@ -1,0 +1,135 @@
+@startuml
+hide circle
+skinparam linetype ortho
+
+entity "profiles" as profiles {
+  *user_id : uuid <<PK,FK>>
+  --
+  full_name : text
+  avatar_url : text
+  role : text
+  onboarding_seen : boolean
+  metadata : jsonb
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "user_settings" as user_settings {
+  *user_id : uuid <<PK,FK>>
+  --
+  theme_mode : text
+  notifications_enabled : boolean
+  default_export_format : text
+  settings : jsonb
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "courses" as courses {
+  *id : uuid <<PK>>
+  --
+  user_id : uuid <<FK>>
+  code : text
+  name : text
+  professor : text
+  semester : text
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "lectures" as lectures {
+  *id : uuid <<PK>>
+  --
+  user_id : uuid <<FK>>
+  course_id : uuid <<FK>>
+  title : text
+  audio_url : text
+  transcript : text
+  summary : text
+  word_url : text
+  duration : integer
+  status : text
+  bullet_points : jsonb
+  key_concepts : jsonb
+  error_message : text
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "lecture_artifacts" as lecture_artifacts {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  artifact_type : text
+  storage_path : text
+  mime_type : text
+  file_size_bytes : bigint
+  version : integer
+  created_at : timestamptz
+}
+
+entity "lecture_transcripts" as lecture_transcripts {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  transcript : text
+  language : text
+  confidence : numeric(5,4)
+  model_name : text
+  model_version : text
+  version : integer
+  created_at : timestamptz
+}
+
+entity "lecture_summaries" as lecture_summaries {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  summary : text
+  bullet_points : jsonb
+  key_concepts : jsonb
+  model_name : text
+  model_version : text
+  version : integer
+  created_at : timestamptz
+}
+
+entity "processing_jobs" as processing_jobs {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  user_id : uuid <<FK>>
+  status : text
+  retry_count : integer
+  max_retries : integer
+  error_message : text
+  started_at : timestamptz
+  finished_at : timestamptz
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "lecture_shares" as lecture_shares {
+  *id : uuid <<PK>>
+  --
+  lecture_id : uuid <<FK>>
+  owner_user_id : uuid <<FK>>
+  recipient_email : text
+  token : text
+  expires_at : timestamptz
+  allow_download : boolean
+  created_at : timestamptz
+  revoked_at : timestamptz
+}
+
+courses ||--o{ lectures : "course_id"
+lectures ||--o{ lecture_artifacts : "lecture_id"
+lectures ||--o{ lecture_transcripts : "lecture_id"
+lectures ||--o{ lecture_summaries : "lecture_id"
+lectures ||--o{ processing_jobs : "lecture_id"
+lectures ||--o{ lecture_shares : "lecture_id"
+
+@enduml

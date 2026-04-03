@@ -1,0 +1,28 @@
+@startuml
+skinparam linetype ortho
+
+start
+:User records lecture in app;
+:App creates lecture row\nstatus = processing;
+:App uploads audio to storage bucket;
+:App invokes process-lecture edge function;
+
+if (Lecture found?) then (yes)
+  :Generate signed audio URL;
+  if (Audio fetched?) then (yes)
+    :Call Gemini with audio bytes;
+    :Receive transcript + summary + key concepts;
+    :Generate DOCX buffer;
+    :Upload DOCX to storage;
+    :Update lecture row\nstatus = completed;\nset transcript/summary/artifacts;
+    stop
+  else (no)
+    :Update lecture row\nstatus = failed;\nset error_message;
+    stop
+  endif
+else (no)
+  :Update lecture row\nstatus = failed;\nset error_message;
+  stop
+endif
+
+@enduml
